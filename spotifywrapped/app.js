@@ -8,8 +8,9 @@ const PLATFORMS = { spotify: 'Spotify', apple: 'Apple Music' };
 
 let store;
 let entries = [];
-let mode = 'auto';          // auto | editGuesses | enterActual
-let lastMeKey = null;       // re-render the play panel only when *my* entry changes
+let selectedId = null;      // who's playing right now (memory only, never saved to the browser)
+let mode = 'auto';          // auto | new | editGuesses | enterActual
+let lastPlayKey = null;     // re-render the play panel only when what it shows changes
 let justGraded = false;
 const openRows = new Set();
 
@@ -28,15 +29,22 @@ const openRows = new Set();
     entries = list.filter((e) => e && e.guesses);
     renderStats();
     renderBoard();
-    const meKey = JSON.stringify(me() || null);
-    if (meKey !== lastMeKey) { lastMeKey = meKey; renderPlay(); }
+    renderPlay();
   }, (err) => {
     console.error(err);
     toast('Lost connection to the board. Refresh?');
   });
 })();
 
-const me = () => entries.find((e) => e.id === store?.uid);
+const me = () => entries.find((e) => e.id === selectedId);
+
+function select(id, nextMode = 'auto') {
+  selectedId = id;
+  mode = nextMode;
+  renderPlay(true);
+  renderBoard();
+  $('#play').scrollIntoView({ behavior: 'smooth' });
+}
 
 // ---------- stats ----------
 function renderStats() {
@@ -48,34 +56,73 @@ function renderStats() {
 }
 
 // ---------- play panel ----------
-function renderPlay() {
-  const body = $('#playBody');
+function playView() {
   const mine = me();
-  let m = mode;
-  if (m === 'auto') m = !mine ? 'guess' : mine.actual ? 'graded' : 'locked';
-  if (m === 'editGuesses') m = mine?.actual ? 'graded' : 'guess';
+  if (mode === 'new') return 'guess';
+  if (!mine) return entries.length ? 'pick' : 'guess';
+  if (mode === 'editGuesses') return mine.actual ? 'graded' : 'guess';
+  if (mode === 'enterActual') return 'enterActual';
+  return mine.actual ? 'graded' : 'locked';
+}
+
+function renderPlay(force = false) {
+  const body = $('#playBody');
+  const view = playView();
+  const mine = view === 'guess' && mode === 'new' ? null : me();
+  const isForm = view === 'guess' || view === 'enterActual';
+
+  // Don't wipe a half-filled form just because someone else submitted.
+  const key = isForm ? `${view}:${selectedId}:${mode}`
+    : view === 'pick' ? `pick:${entries.map((e) => e.id + e.name + !!e.actual).join('|')}`
+    : `${view}:${JSON.stringify(mine)}:${entries.filter((e) => e.actual).length}`;
+  if (!force && key === lastPlayKey) return;
+  lastPlayKey = key;
 
   const titles = {
+    pick: 'Who’s playing?',
     guess: mine ? 'Edit your guesses' : 'Lock in your guesses',
     locked: 'You’re locked in',
     enterActual: 'The moment of truth',
     graded: 'Your results',
   };
-  $('#playTitle').textContent = titles[m];
+  $('#playTitle').textContent = titles[view];
 
-  if (m === 'guess') body.innerHTML = formHTML('guess', mine);
-  else if (m === 'enterActual') body.innerHTML = formHTML('actual', mine);
-  else if (m === 'locked') body.innerHTML = lockedHTML(mine);
+  if (view === 'pick') body.innerHTML = pickHTML();
+  else if (view === 'guess') body.innerHTML = formHTML('guess', mine);
+  else if (view === 'enterActual') body.innerHTML = formHTML('actual', mine);
+  else if (view === 'locked') body.innerHTML = lockedHTML(mine);
   else body.innerHTML = gradedHTML(mine);
 
-  wirePlay(m);
-  if (m === 'graded' && justGraded) {
+  wirePlay(view);
+  if (view === 'graded' && justGraded) {
     justGraded = false;
     const r = scoreEntry(mine.guesses, mine.actual);
     countUp($('#bigScore'), r.total);
     if (r.total >= 15) confetti();
     $('#play').scrollIntoView({ behavior: 'smooth' });
   }
+}
+
+function pickHTML() {
+  const sorted = [...entries].sort((a, b) => a.name.localeCompare(b.name));
+  return `
+    <div class="card">
+      <p class="lede" style="margin:0 0 18px">Already locked in? Tap your name to change your guesses or drop your real results.</p>
+      <div class="chips">
+        ${sorted.map((e) => `
+          <button class="chip ${e.actual ? 'done' : ''}" data-pick="${esc(e.id)}">
+            ${esc(e.name)}<small>${e.actual ? 'graded' : 'locked in'}</small>
+          </button>`).join('')}
+      </div>
+      <div class="new-player">
+        <span>New here?</span>
+        <button class="btn btn-lime" data-act="new">Lock in my guesses</button>
+      </div>
+    </div>`;
+}
+
+function switchLink(mine) {
+  return `<button class="linkish" data-act="switch">not ${esc(mine.name)}? switch player</button>`;
 }
 
 function listInputs(kind, label, values, placeholderFn) {
@@ -116,7 +163,16 @@ function formHTML(kind, mine) {
             </div>
           </div>
         </div>` : `
-        <p class="lede" style="margin:0 0 20px">Open your Wrapped and copy in what it actually says. We’ll grade it the second you hit the button.</p>`}
+        <label class="shot-drop" id="shotDrop">
+          <input type="file" id="shotInput" accept="image/*" multiple hidden>
+          <span class="shot-icon">📸</span>
+          <span class="shot-copy">
+            <b>Upload your Wrapped screenshots</b>
+            <small id="shotStatus">The summary card works best. Add the top-songs, top-artists or top-album slides too if you like. We’ll fill in the form for you to check.</small>
+          </span>
+          <span class="shot-bar" id="shotBar" hidden><i></i></span>
+        </label>
+        <p class="or-type">or type it in</p>`}
       <div class="form-grid">
         ${listInputs('songs', 'Songs', v?.songs, (i) => isGuess ? SONG_PH[i] : `actual #${i + 1} song`)}
         ${listInputs('artists', 'Artists', v?.artists, (i) => isGuess ? ARTIST_PH[i] : `actual #${i + 1} artist`)}
@@ -133,7 +189,7 @@ function formHTML(kind, mine) {
       </div>
       <div class="form-foot">
         <button class="btn ${isGuess ? 'btn-lime' : 'btn-pink'}" type="submit">${isGuess ? 'Lock it in 🔒' : 'Grade me 🎯'}</button>
-        ${mine && (isGuess || kind === 'actual') ? `<button class="linkish" type="button" data-act="cancel">cancel</button>` : ''}
+        ${mine || entries.length ? `<button class="linkish" type="button" data-act="cancel">cancel</button>` : ''}
         <span class="hint">${isGuess ? 'You can edit until you enter your real Wrapped.' : 'Heads up: this locks your guesses for good.'}</span>
         <span class="error" id="formError" role="alert"></span>
       </div>
@@ -168,11 +224,12 @@ function lockedHTML(mine) {
       ${guessListsHTML(mine.guesses)}
       <div class="drop-callout">
         <h4>Did it drop?? 👀</h4>
-        <p>Once your ${PLATFORMS[mine.platform] === 'Apple Music' ? 'Replay' : 'Wrapped'} is out, enter the real thing and get graded instantly.</p>
+        <p>Once your ${PLATFORMS[mine.platform] === 'Apple Music' ? 'Replay' : 'Wrapped'} is out, drop in a screenshot (or type it) and get graded instantly.</p>
         <button class="btn btn-pink" data-act="enterActual">Enter my real results</button>
       </div>
       <div class="actions">
         <button class="btn btn-ghost btn-small" data-act="editGuesses">Change my guesses</button>
+        ${switchLink(mine)}
       </div>
     </div>`;
 }
@@ -217,7 +274,8 @@ function gradedHTML(mine) {
       ${breakdownHTML(mine, r)}
       <div class="actions">
         <a class="btn btn-lime btn-small" href="#board">See where you rank</a>
-        <button class="linkish" data-act="enterActual">typo in my real results? fix it</button>
+        <button class="linkish" data-act="enterActual">typo in the real results? fix it</button>
+        ${switchLink(mine)}
       </div>
     </div>`;
 }
@@ -254,16 +312,19 @@ function breakdownHTML(entry, r) {
 
 function wirePlay(m) {
   const body = $('#playBody');
+  body.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => select(b.dataset.pick)));
   body.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
     const act = b.dataset.act;
-    mode = act === 'cancel' ? 'auto' : act;
-    renderPlay();
-    $('#play').scrollIntoView({ behavior: 'smooth' });
+    if (act === 'switch') return select(null);
+    if (act === 'new') return select(null, 'new');
+    if (act === 'cancel') return select(mode === 'new' ? null : selectedId);
+    select(selectedId, act);
   }));
 
   const form = $('#entryForm');
   if (!form) return;
   const kind = m === 'guess' ? 'guess' : 'actual';
+  if (kind === 'actual') wireScreenshots(form);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $('#formError');
@@ -274,6 +335,9 @@ function wirePlay(m) {
     if (kind === 'guess') {
       if (!data.name) { err.textContent = 'Need a name for the leaderboard.'; $('#name').focus(); return; }
       if (![...lists.songs, ...lists.artists].some(Boolean)) { err.textContent = 'Guess at least something, come on.'; return; }
+      const editingId = mode === 'new' ? null : selectedId;
+      const clash = entries.find((x) => x.id !== editingId && x.name.trim().toLowerCase() === data.name.toLowerCase());
+      if (clash) { err.textContent = `“${data.name}” is already on the board. If that’s you, hit cancel and tap your name. Otherwise add a last initial.`; return; }
     } else {
       const missing = [...lists.songs, ...lists.artists].filter((x) => !x).length;
       if (missing) { err.textContent = `Fill in all 5 songs and all 5 artists (${missing} missing).`; return; }
@@ -288,15 +352,15 @@ function wirePlay(m) {
     btn.disabled = true;
     try {
       if (kind === 'guess') {
-        await store.saveGuesses(data);
+        selectedId = await store.saveGuesses(mode === 'new' ? null : selectedId, data);
         toast('Locked in 🔒 Good luck.');
       } else {
         justGraded = true;
-        await store.saveActual(data);
+        await store.saveActual(selectedId, data);
       }
       mode = 'auto';
-      lastMeKey = null;
-      renderPlay();
+      renderPlay(true);
+      renderBoard();
     } catch (ex) {
       console.error(ex);
       justGraded = false;
@@ -305,6 +369,52 @@ function wirePlay(m) {
     }
   });
 }
+// ---------- screenshot -> form ----------
+function wireScreenshots(form) {
+  const drop = $('#shotDrop'), input = $('#shotInput'), status = $('#shotStatus'), bar = $('#shotBar');
+  if (!drop) return;
+  const run = async (files) => {
+    files = [...files].filter((f) => f.type.startsWith('image/'));
+    if (!files.length) return;
+    drop.classList.add('busy');
+    bar.hidden = false;
+    const setP = (p) => { bar.firstElementChild.style.width = `${Math.round(p * 100)}%`; };
+    setP(0.03);
+    status.textContent = `Reading ${files.length > 1 ? `${files.length} screenshots` : 'your screenshot'}… (first time takes a few seconds)`;
+    try {
+      const { readScreenshots } = await import('./ocr.js');
+      const r = await readScreenshots(files, (p) => { setP(Math.max(0.03, p)); status.textContent = `Reading… ${Math.round(p * 100)}%`; });
+      let filled = 0;
+      const fill = (name, val) => {
+        if (val === null || val === undefined || val === '') return;
+        const el = form.elements[name];
+        el.value = typeof val === 'number' ? val.toLocaleString('en-US') : val;
+        el.classList.remove('ocr-filled'); void el.offsetWidth; el.classList.add('ocr-filled');
+        filled++;
+      };
+      r.songs.forEach((v, i) => fill(`songs${i}`, v));
+      r.artists.forEach((v, i) => fill(`artists${i}`, v));
+      fill('album', r.album);
+      fill('minutes', r.minutes);
+      setP(1);
+      status.textContent = filled
+        ? `Filled ${filled} of 12 fields ✨ Give them a once-over (OCR isn’t perfect), then hit Grade me.`
+        : 'Couldn’t read anything useful from that one. Try the summary card, a cleaner crop, or type it in.';
+      drop.classList.toggle('ok', filled > 0);
+    } catch (ex) {
+      console.error(ex);
+      status.textContent = ex?.message || 'Something went wrong reading that. Type it in instead?';
+    } finally {
+      drop.classList.remove('busy');
+      input.value = '';
+    }
+  };
+  input.addEventListener('change', () => run(input.files));
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => run(e.dataTransfer.files));
+}
+
 // ---------- board ----------
 function renderBoard() {
   const body = $('#boardBody');
@@ -340,7 +450,7 @@ function renderBoard() {
           <button type="button" aria-expanded="${open}">
             <span class="pos">${place}</span>
             <span class="who">
-              <b>${esc(e.name)}${e.id === store.uid ? '<span class="me-tag">you</span>' : ''}</b>
+              <b>${esc(e.name)}${e.id === selectedId ? '<span class="me-tag">you</span>' : ''}</b>
               <span class="plat">${PLATFORMS[e.platform] || 'Spotify'} · ${e.result.songs.found + e.result.artists.found}/10 picks</span>
               <span class="bar"><i data-w="${(e.result.total / MAX_SCORE) * 100}"></i></span>
             </span>
@@ -356,7 +466,7 @@ function renderBoard() {
     html += `<h3 class="subhead">${graded.length ? 'Still waiting on their Wrapped' : 'Locked in · guesses are public, judge accordingly'}</h3>
       <div class="waiting">${waiting.map((e, i) => `
         <div class="wcard" style="animation-delay:${Math.min(i, 10) * 0.05}s">
-          <div class="wcard-head"><b>${esc(e.name)}${e.id === store.uid ? '<span class="me-tag">you</span>' : ''}</b><span class="plat">${PLATFORMS[e.platform] || 'Spotify'}</span></div>
+          <div class="wcard-head"><b>${esc(e.name)}${e.id === selectedId ? '<span class="me-tag">you</span>' : ''}</b><span class="plat">${PLATFORMS[e.platform] || 'Spotify'}</span></div>
           <h5>Songs</h5><ol>${(e.guesses.songs || []).map((s) => `<li>${esc(s || '—')}</li>`).join('')}</ol>
           <h5>Artists</h5><ol class="artists-ol">${(e.guesses.artists || []).map((s) => `<li>${esc(s || '—')}</li>`).join('')}</ol>
           <div class="misc">album: ${esc(e.guesses.album || '—')} · minutes: ${fmtMin(e.guesses.minutes)}</div>
