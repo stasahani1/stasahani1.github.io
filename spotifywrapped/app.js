@@ -1,10 +1,14 @@
 import { createStore } from './store.js';
+import { GUESS_DEADLINE } from './config.js';
 import { rank, scoreEntry, parseMinutes, MAX_SCORE } from './scoring.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtMin = (v) => { const n = parseMinutes(v); return n === null ? '—' : n.toLocaleString('en-US'); };
 const PLATFORMS = { spotify: 'Spotify', apple: 'Apple Music' };
+const DEADLINE = Date.parse(GUESS_DEADLINE);
+const guessesOpen = () => Date.now() < DEADLINE;
+const DEADLINE_LABEL = 'Mon Nov 30, 9 pm PST';
 
 let store;
 let entries = [];
@@ -46,6 +50,26 @@ function select(id, nextMode = 'auto') {
   $('#play').scrollIntoView({ behavior: 'smooth' });
 }
 
+// ---------- deadline countdown ----------
+let wasOpen = guessesOpen();
+function tickDeadline() {
+  const el = $('#deadline'), cta = $('#heroCta');
+  const ms = DEADLINE - Date.now();
+  if (ms > 0) {
+    const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60, sec = s % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    el.innerHTML = `<span class="lbl">Guesses lock in</span> <b>${d ? `${d}d ` : ''}${pad(h)}h ${pad(m)}m ${pad(sec)}s</b> <span class="when">${DEADLINE_LABEL}</span>`;
+    el.classList.toggle('urgent', ms < 6 * 3600e3);
+  } else {
+    el.innerHTML = `<b>Guesses are locked 🔒</b> <span class="when">now we wait for Wrapped</span>`;
+    el.classList.add('closed');
+    cta.textContent = 'Enter my results';
+  }
+  if (wasOpen && ms <= 0) { wasOpen = false; if (mode !== 'enterActual') mode = 'auto'; renderPlay(true); renderBoard(); }
+}
+tickDeadline();
+setInterval(tickDeadline, 1000);
+
 // ---------- stats ----------
 function renderStats() {
   const ranked = rank(entries);
@@ -58,9 +82,10 @@ function renderStats() {
 // ---------- play panel ----------
 function playView() {
   const mine = me();
-  if (mode === 'new') return 'guess';
-  if (!mine) return entries.length ? 'pick' : 'guess';
-  if (mode === 'editGuesses') return mine.actual ? 'graded' : 'guess';
+  const open = guessesOpen();
+  if (mode === 'new' && open) return 'guess';
+  if (!mine) return entries.length || !open ? 'pick' : 'guess';
+  if (mode === 'editGuesses') return mine.actual || !open ? (mine.actual ? 'graded' : 'locked') : 'guess';
   if (mode === 'enterActual') return 'enterActual';
   return mine.actual ? 'graded' : 'locked';
 }
@@ -73,8 +98,8 @@ function renderPlay(force = false) {
 
   // Don't wipe a half-filled form just because someone else submitted.
   const key = isForm ? `${view}:${selectedId}:${mode}`
-    : view === 'pick' ? `pick:${entries.map((e) => e.id + e.name + !!e.actual).join('|')}`
-    : `${view}:${JSON.stringify(mine)}:${entries.filter((e) => e.actual).length}`;
+    : view === 'pick' ? `pick:${guessesOpen()}:${entries.map((e) => e.id + e.name + !!e.actual).join('|')}`
+    : `${view}:${guessesOpen()}:${JSON.stringify(mine)}:${entries.filter((e) => e.actual).length}`;
   if (!force && key === lastPlayKey) return;
   lastPlayKey = key;
 
@@ -107,17 +132,22 @@ function pickHTML() {
   const sorted = [...entries].sort((a, b) => a.name.localeCompare(b.name));
   return `
     <div class="card">
-      <p class="lede" style="margin:0 0 18px">Already locked in? Tap your name to change your guesses or drop your real results.</p>
+      <p class="lede" style="margin:0 0 18px">${entries.length ? (guessesOpen() ? 'Already locked in? Tap your name to change your guesses or drop your real results.' : 'Tap your name to drop your real results.') : 'Nobody locked in before the deadline.'}</p>
       <div class="chips">
         ${sorted.map((e) => `
           <button class="chip ${e.actual ? 'done' : ''}" data-pick="${esc(e.id)}">
             ${esc(e.name)}<small>${e.actual ? 'graded' : 'locked in'}</small>
           </button>`).join('')}
       </div>
+      ${guessesOpen() ? `
       <div class="new-player">
         <span>New here?</span>
         <button class="btn btn-lime" data-act="new">Lock in my guesses</button>
-      </div>
+      </div>` : `
+      <div class="new-player closed">
+        <span>Guesses closed ${DEADLINE_LABEL}. 🔒</span>
+        <small>Missed it? There’s always next year.</small>
+      </div>`}
     </div>`;
 }
 
@@ -190,7 +220,7 @@ function formHTML(kind, mine) {
       <div class="form-foot">
         <button class="btn ${isGuess ? 'btn-lime' : 'btn-pink'}" type="submit">${isGuess ? 'Lock it in 🔒' : 'Grade me 🎯'}</button>
         ${mine || entries.length ? `<button class="linkish" type="button" data-act="cancel">cancel</button>` : ''}
-        <span class="hint">${isGuess ? 'You can edit until you enter your real Wrapped.' : 'Heads up: this locks your guesses for good.'}</span>
+        <span class="hint">${isGuess ? `You can edit until ${DEADLINE_LABEL}.` : 'Heads up: this locks your guesses for good.'}</span>
         <span class="error" id="formError" role="alert"></span>
       </div>
     </form>`;
@@ -228,7 +258,7 @@ function lockedHTML(mine) {
         <button class="btn btn-pink" data-act="enterActual">Enter my real results</button>
       </div>
       <div class="actions">
-        <button class="btn btn-ghost btn-small" data-act="editGuesses">Change my guesses</button>
+        ${guessesOpen() ? `<button class="btn btn-ghost btn-small" data-act="editGuesses">Change my guesses</button><span class="hint-inline">until ${DEADLINE_LABEL}</span>` : `<span class="hint-inline">Guesses locked ${DEADLINE_LABEL} 🔒</span>`}
         ${switchLink(mine)}
       </div>
     </div>`;
@@ -332,6 +362,7 @@ function wirePlay(m) {
     const data = readForm(form, kind);
     const lists = kind === 'guess' ? data.guesses : data;
 
+    if (kind === 'guess' && !guessesOpen()) { err.textContent = `Too late! Guesses locked ${DEADLINE_LABEL}.`; return; }
     if (kind === 'guess') {
       if (!data.name) { err.textContent = 'Need a name for the leaderboard.'; $('#name').focus(); return; }
       if (![...lists.songs, ...lists.artists].some(Boolean)) { err.textContent = 'Guess at least something, come on.'; return; }
@@ -422,8 +453,8 @@ function renderBoard() {
     body.innerHTML = `
       <div class="card empty-board">
         <div class="big">The aux is empty.</div>
-        <p>Nobody’s locked in yet. Be first, set the tone.</p>
-        <div class="ctas" style="justify-content:center"><a class="btn btn-lime" href="#play">I’ll go first</a></div>
+        ${guessesOpen() ? `<p>Nobody’s locked in yet. Be first, set the tone.</p>
+        <div class="ctas" style="justify-content:center"><a class="btn btn-lime" href="#play" data-go-first>I’ll go first</a></div>` : '<p>Nobody locked in before the deadline.</p>'}
       </div>`;
     return;
   }

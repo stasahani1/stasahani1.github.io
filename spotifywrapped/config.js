@@ -14,3 +14,7 @@ export const FIREBASE_CONFIG = {
 
 // One Firestore collection per year, so next year's game starts clean.
 export const SEASON = 'wrapped2026';
+
+// After this, no new players and no guess changes (results can still go in).
+// Mon Nov 30, 2026, 9:00 pm PST. Also enforced in firestore.rules, so keep them in sync.
+export const GUESS_DEADLINE = '2026-12-01T05:00:00Z';
