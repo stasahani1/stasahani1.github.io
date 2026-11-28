@@ -1,6 +1,6 @@
-import { createStore } from './store.js';
-import { GUESS_DEADLINE } from './config.js';
-import { rank, scoreEntry, parseMinutes, MAX_SCORE } from './scoring.js';
+import { createStore } from './store.js?v=202611281216';
+import { GUESS_DEADLINE } from './config.js?v=202611281216';
+import { rank, scoreEntry, parseMinutes, MAX_SCORE } from './scoring.js?v=202611281216';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -413,7 +413,7 @@ function wireScreenshots(form) {
     setP(0.03);
     status.textContent = `Reading ${files.length > 1 ? `${files.length} screenshots` : 'your screenshot'}… (first time takes a few seconds)`;
     try {
-      const { readScreenshots } = await import('./ocr.js');
+      const { readScreenshots } = await import('./ocr.js?v=202611281216');
       const r = await readScreenshots(files, (p) => { setP(Math.max(0.03, p)); status.textContent = `Reading… ${Math.round(p * 100)}%`; });
       let filled = 0;
       const fill = (name, val) => {

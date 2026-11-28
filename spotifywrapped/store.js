@@ -10,7 +10,7 @@
 // The Firestore rules still validate the shape, freeze `guesses` once
 // `actual` is filled in, and forbid deletes.
 
-import { FIREBASE_CONFIG, SEASON } from './config.js';
+import { FIREBASE_CONFIG, SEASON } from './config.js?v=202611281216';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2';
 
