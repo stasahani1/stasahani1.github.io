@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Guess Your Wrapped 2026</title>
+  <meta name="description" content="Guess your top 5 songs, top 5 artists, top album and minutes listened before Wrapped drops. Auto-graded, public leaderboard.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0c0b10">
+  <meta property="og:title" content="Guess Your Wrapped 2026">
+  <meta property="og:description" content="Lock in your top 5s before Wrapped drops. Winner (maybe) gets 6 months of Premium.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎧</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="home" href="/">← anastasiaahani.com</a>
+    <nav aria-label="Sections">
+      <a href="#play">Play</a>
+      <a href="#board">Board</a>
+      <a href="#rules">Rules</a>
+    </nav>
+  </header>
+
+  <div class="demo-banner" id="demoBanner" hidden>
+    Demo mode: entries only save in this browser until the shared database is connected.
+  </div>
+
+  <main>
+    <!-- ============ HERO ============ -->
+    <section class="hero">
+      <p class="eyebrow"><span class="dot"></span> 2026 edition · hosted by the resident Spotify guru</p>
+      <h1 class="title" aria-label="Guess Your Wrapped">
+        <span class="w w1">Guess</span>
+        <span class="w w2">your</span>
+        <span class="w w3">Wrapped</span>
+      </h1>
+      <p class="sticker replay">or Apple Music Replay.<br>we’re inclusive in this house.</p>
+
+      <blockquote class="quote">
+        <p>In the words of Mariah Carey, <em>“It’s time.”</em></p>
+        <cite>Nate Jones, who would never tell you Wrapped may be next week</cite>
+      </blockquote>
+
+      <div class="stats" id="stats">
+        <div><b id="statPlayers">–</b><span>locked in</span></div>
+        <div><b id="statGraded">–</b><span>graded</span></div>
+        <div><b id="statLeader">–</b><span>in the lead</span></div>
+      </div>
+
+      <div class="ctas">
+        <a class="btn btn-lime" href="#play">Lock in my guesses</a>
+        <a class="btn btn-ghost" href="#board">See the board</a>
+      </div>
+
+      <p class="sticker prize">🏆 winner gets 6 months of Premium*<small>*Nate said “maybe?”</small></p>
+    </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <span>+1 right pick, wrong spot</span><i>✦</i>
+        <span>+2 right pick, right spot</span><i>✦</i>
+        <span>+2 top album</span><i>✦</i>
+        <span>+3 minutes within 2,000</span><i>✦</i>
+        <span>+5 all five, order’s off</span><i>✦</i>
+        <span>+8 all five, perfect order</span><i>✦</i>
+        <span>+1 right pick, wrong spot</span><i>✦</i>
+        <span>+2 right pick, right spot</span><i>✦</i>
+        <span>+2 top album</span><i>✦</i>
+        <span>+3 minutes within 2,000</span><i>✦</i>
+        <span>+5 all five, order’s off</span><i>✦</i>
+        <span>+8 all five, perfect order</span><i>✦</i>
+      </div>
+    </div>
+
+    <!-- ============ PLAY ============ -->
+    <section class="section" id="play">
+      <div class="section-head">
+        <span class="num">01</span>
+        <h2 id="playTitle">Lock in your guesses</h2>
+      </div>
+      <div id="playBody" class="play-body">
+        <p class="loading">Warming up the aux…</p>
+      </div>
+    </section>
+
+    <!-- ============ BOARD ============ -->
+    <section class="section" id="board">
+      <div class="section-head">
+        <span class="num">02</span>
+        <h2>The board</h2>
+      </div>
+      <div id="boardBody">
+        <p class="loading">Loading the group chat…</p>
+      </div>
+    </section>
+
+    <!-- ============ RULES ============ -->
+    <section class="section" id="rules">
+      <div class="section-head">
+        <span class="num">03</span>
+        <h2>How the points work</h2>
+      </div>
+      <p class="lede">Songs and artists are scored separately, so every rule below applies twice.</p>
+      <div class="rules">
+        <div class="rule c-blue"><b>+1</b><p>A song or artist that’s in your actual top 5, but in the wrong spot.</p></div>
+        <div class="rule c-lime"><b>+2</b><p>A song or artist that’s in your actual top 5 <em>and</em> in the right spot.</p></div>
+        <div class="rule c-pink"><b>+2</b><p><span class="tag">bonus</span> You guessed your top album.</p></div>
+        <div class="rule c-orange"><b>+3</b><p><span class="tag">bonus</span> Your minutes guess is within ±2,000 of the real number.</p></div>
+        <div class="rule c-violet"><b>+5</b><p><span class="tag">bonus</span> You got all five songs (or all five artists), even if the order’s off.</p></div>
+        <div class="rule c-gold"><b>+8</b><p><span class="tag">bonus</span> All five in <em>perfect</em> order. Replaces the +5, it doesn’t add to it.</p></div>
+      </div>
+      <ul class="fine">
+        <li><b>41</b> is the max score. Good luck.</li>
+        <li>Spelling doesn’t have to be perfect. “Beyonce”, “Tyler the Creator” and “Die With A Smile (feat. Bruno Mars)” all count.</li>
+        <li>Your guesses lock once you enter your real Wrapped. No changing answers after you’ve seen them.</li>
+        <li>Tiebreaker: whoever’s minutes guess was closest.</li>
+        <li>Your spot is saved to this browser, so play on the phone you’ll open Wrapped on.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Built for the group chat by <a href="/">Anastasia</a>. Rules by Nate. Not affiliated with Spotify or Apple, obviously.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
