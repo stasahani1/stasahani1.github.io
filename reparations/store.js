@@ -12,7 +12,7 @@
 // Honor system, no sign-in: you tap your name to edit your bet. The rules
 // validate shapes, only take bets while the market is open, and forbid deletes.
 
-import { FIREBASE_CONFIG, COLLECTION } from './config.js?v=202612051200';
+import { FIREBASE_CONFIG, COLLECTION } from './config.js?v=202612052045';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2';
 const EVENT = 'event';
@@ -73,7 +73,7 @@ function toPlain(d) {
 
 // ---------- sandbox ----------
 function localStore(variant) {
-  const KEY = `reparations:demo:${variant}`;
+  const KEY = `reparations:demo3:${variant}`;
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
   const write = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
   if (!read()) write(pretend(variant));
@@ -102,11 +102,11 @@ function localStore(variant) {
 // A made-up party so the sandbox shows what a full market looks like.
 function pretend(variant) {
   const teams = [
-    { id: 't1', name: 'Salsa Sisters', members: 'Maya & Priya' },
-    { id: 't2', name: 'Team Cilantro', members: 'Theo & Jordan' },
-    { id: 't3', name: 'Lime Crime', members: 'Lena & Sofia' },
-    { id: 't4', name: 'Marcus', members: 'solo' },
-    { id: 't5', name: 'Dev’s Kitchen', members: 'Dev & Sam' },
+    { id: 't1', name: 'Maya & Cass', members: '' },
+    { id: 't2', name: 'Felipe, Nico & Naf', members: '' },
+    { id: 't3', name: 'Emma, Ariadne & India', members: '' },
+    { id: 't4', name: 'Palmer & Laura', members: '' },
+    { id: 't5', name: 'Charlie & Kristen', members: '' },
   ];
   const t = Date.now() - 4 * 3600e3;
   const b = (name, team, guac, entree, i) => ({ name, team, guac, entree, createdAt: t + i * 9e5, updatedAt: t + i * 9e5 });
@@ -124,7 +124,7 @@ function pretend(variant) {
   const done = variant === 'done';
   return {
     event: {
-      title: 'Reparations Cook-Off', judge: 'Nate', teams, teamIds: teams.map((x) => x.id),
+      title: 'The Great Reparations Cook-Off', judge: 'Nate', teams, teamIds: teams.map((x) => x.id),
       locked: done,
       results: done ? { guac: ['t3', 't1', 't5', 't2', 't4'], entree: ['t5', 't3', 't1', 't4', 't2'] } : { guac: null, entree: null },
       createdAt: t, updatedAt: t,

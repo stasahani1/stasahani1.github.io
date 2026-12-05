@@ -1,9 +1,9 @@
-import { createStore } from './store.js?v=202612051200';
-import { DEFAULT_TITLE } from './config.js?v=202612051200';
+import { createStore } from './store.js?v=202612052045';
+import { DEFAULT_TITLE } from './config.js?v=202612052045';
 import {
   ROUNDS, OVERALL, MARKETS, validBets, isFullRanking, marketView, cents, american, upsetLabel,
   callPoints, standings, allJudged, leaderboard, upsets, awards, maxScore, overallOrder,
-} from './market.js?v=202612051200';
+} from './market.js?v=202612052045';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -712,6 +712,25 @@ $('#hostBody').addEventListener('click', (e) => {
   }
 });
 
+// ---------- floating Ayo ----------
+const AYO = 'ayo.webp?v=202612052045';
+(function floatAyo() {
+  const layer = $('#ayoLayer');
+  const count = matchMedia('(max-width: 640px)').matches ? 9 : 16;
+  for (let i = 0; i < count; i++) {
+    const wrap = document.createElement('span');
+    wrap.className = 'ayo';
+    const size = 40 + Math.random() * 64;            // px
+    const dur = 26 + Math.random() * 34;             // seconds to cross the screen
+    wrap.style.cssText = `--x:${(i + Math.random()) / count * 100}vw;--size:${size.toFixed(0)}px;`
+      + `--dur:${dur.toFixed(1)}s;--delay:${(-Math.random() * dur).toFixed(1)}s;`
+      + `--sway:${(3 + Math.random() * 5).toFixed(1)}s;--spin:${(Math.random() * 30 - 15).toFixed(0)}deg;`
+      + `--o:${(0.45 + Math.random() * 0.3).toFixed(2)}`;
+    wrap.innerHTML = `<img src="${AYO}" alt="" width="${size.toFixed(0)}" loading="lazy" decoding="async">`;
+    layer.appendChild(wrap);
+  }
+})();
+
 // ---------- toast + confetti ----------
 let toastTimer;
 function toast(msg) {
@@ -728,7 +747,8 @@ function confetti() {
   for (let i = 0; i < 36; i++) {
     const s = document.createElement('span');
     s.className = 'confetti';
-    s.textContent = bits[i % bits.length];
+    if (i % 4 === 0) s.innerHTML = `<img src="${AYO}" alt="" width="44">`;
+    else s.textContent = bits[i % bits.length];
     s.style.left = `${Math.random() * 100}vw`;
     s.style.animationDelay = `${Math.random() * 0.6}s`;
     s.style.animationDuration = `${2.2 + Math.random() * 1.6}s`;

@@ -13,4 +13,4 @@ export const FIREBASE_CONFIG = {
 
 // One collection per cook-off. The rules name it too, so change both together.
 export const COLLECTION = 'reparations2026';
-export const DEFAULT_TITLE = 'Reparations Cook-Off';
+export const DEFAULT_TITLE = 'The Great Reparations Cook-Off';
