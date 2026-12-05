@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Reparations Cook-Off · Live Odds</title>
+  <meta name="description" content="Live betting odds for the cook-off. Rank the teams for the guac and the entrée, watch the market move, and see who pulls the upset.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0f0c">
+  <meta property="og:title" content="Reparations Cook-Off · Live Odds">
+  <meta property="og:description" content="Place your bets. Guac first, entrée counts double.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥑</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..900;1,9..144,500..900&family=IBM+Plex+Mono:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=202612051200">
+</head>
+<body>
+  <header class="topbar">
+    <a class="home" href="/">← anastasiaahani.com</a>
+    <span class="status" id="status"><span class="pulse"></span>Connecting</span>
+    <nav aria-label="Sections">
+      <a href="#markets">Odds</a>
+      <a href="#bet">Bet</a>
+      <a href="#book">Bets</a>
+      <a href="#results" id="navResults" hidden>Results</a>
+    </nav>
+  </header>
+
+  <div class="demo-banner" id="demoBanner" hidden>
+    Sandbox with a pretend party. Nothing here touches the real market. <a href="./">Go to the real one →</a>
+  </div>
+
+  <div class="ticker" id="ticker" aria-hidden="true"><div class="ticker-track" id="tickerTrack"></div></div>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow" id="eyebrow">Live market · two courses · one judge</p>
+      <h1 class="title" id="title">Reparations Cook-Off</h1>
+      <p class="sub" id="sub">Rank every team for the guac and the entrée. The odds move with every bet.</p>
+      <div class="stats">
+        <div><b id="statBets">–</b><span>bets in</span></div>
+        <div><b id="statTeams">–</b><span>teams cooking</span></div>
+        <div><b id="statFav">–</b><span id="statFavLbl">favorite to win it all</span></div>
+      </div>
+      <div class="ctas">
+        <a class="btn btn-yes" href="#bet" id="heroCta">Place your bet</a>
+        <a class="btn btn-ghost" href="#markets">See the odds</a>
+      </div>
+    </section>
+
+    <section class="section" id="results" hidden>
+      <div class="section-head"><h2>Results</h2><p class="kicker" id="resultsKicker"></p></div>
+      <div id="resultsBody"></div>
+    </section>
+
+    <section class="section" id="markets">
+      <div class="section-head"><h2>The odds</h2><p class="kicker">Win probability from everyone’s rankings. Prices in ¢ like a prediction market: a 30¢ team wins about 30% of the time.</p></div>
+      <div class="markets" id="marketsBody"><p class="loading">Loading the market…</p></div>
+      <div class="consensus" id="consensus"></div>
+    </section>
+
+    <section class="section" id="bet">
+      <div class="section-head"><h2 id="betTitle">Place your bet</h2><p class="kicker" id="betKicker">Rank every team, best to worst, for both rounds.</p></div>
+      <div id="betBody"><p class="loading">Warming up the stove…</p></div>
+    </section>
+
+    <section class="section" id="book">
+      <div class="section-head"><h2 id="bookTitle">Every bet</h2><p class="kicker" id="bookKicker">Public, like the order book. Tap a name to edit that bet (honor system).</p></div>
+      <div id="bookBody"></div>
+    </section>
+
+    <section class="section" id="rules">
+      <div class="section-head"><h2>How points work</h2></div>
+      <div class="rules-grid">
+        <div class="rule-card">
+          <h3>🔪 Cooking points <small>for the teams</small></h3>
+          <p>The judge ranks every dish, best to worst. Last place gets 1 point and each spot up adds 1, so first place of <b class="nT">N</b> teams gets <b class="nT">N</b>.</p>
+          <table class="mini">
+            <tr><th></th><th>1st</th><th>2nd</th><th>Last</th></tr>
+            <tr><td>🥑 Guac <small>×1</small></td><td id="pg1">N</td><td id="pg2">N−1</td><td>1</td></tr>
+            <tr><td>🍽️ Entrée <small>×2</small></td><td id="pe1">2N</td><td id="pe2">2N−2</td><td>2</td></tr>
+          </table>
+          <p class="fine">Most total points is Head Chef. Tie goes to whoever placed higher in the entrée.</p>
+        </div>
+        <div class="rule-card">
+          <h3>📈 Betting points <small>for everyone</small></h3>
+          <p>Per round, then doubled for the entrée:</p>
+          <ul class="pts">
+            <li><b>+3</b> each team in the exact right spot</li>
+            <li><b>+1</b> each team one spot off</li>
+            <li><b>+5</b> perfect order, every team right</li>
+            <li><b>+1 to +10</b> you picked the winner. Pays like a share: (100 − its closing price in ¢) ÷ 10. Calling a 20¢ underdog pays 8. Calling an 80¢ favorite pays 2.</li>
+          </ul>
+          <p class="fine">Plus the same winner payout once more if your two rankings add up to the right overall champion. Max this time: <b id="maxScore">—</b>.</p>
+        </div>
+        <div class="rule-card">
+          <h3>🎲 How the odds work</h3>
+          <p>Every bet pushes its #1 pick up hard and its #2 a little (a 1st-place pick counts five times as much as a 2nd). Everyone also starts with a small cushion, so one bet can’t make a sure thing.</p>
+          <p>The overall odds come from what each person’s two rankings add up to with the ×2 entrée.</p>
+          <p class="fine">Bets close when the host locks the market, before anything is tasted. Those closing odds decide upsets and payouts.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section host" id="host">
+      <details id="hostDetails">
+        <summary><span>🧑‍🍳 Host &amp; judge controls</span><small>Set up teams, lock bets, enter the judge’s results</small></summary>
+        <div id="hostBody"></div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Built for the cook-off by <a href="/">Anastasia</a>. No money changes hands, only bragging rights. Tip your judge.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js?v=202612051200"></script>
+</body>
+</html>
