@@ -5,9 +5,9 @@
 
 export const ROUNDS = [
   { key: 'guac', label: 'Guac', course: 'Appetizer', emoji: '🥑', mult: 1 },
-  { key: 'entree', label: 'Entrée', course: 'Main course', emoji: '🍽️', mult: 2 },
+  { key: 'entree', label: 'Cook-Off', course: 'Entrée', emoji: '🍳', mult: 2 },
 ];
-export const OVERALL = { key: 'overall', label: 'Overall', course: 'Head chef', emoji: '👑', mult: 1 };
+export const OVERALL = { key: 'overall', label: 'Final Scores', course: 'Head chef', emoji: '🏆', mult: 1 };
 export const MARKETS = [...ROUNDS, OVERALL];
 
 // Bettor scoring, per round, before the round multiplier (guac ×1, entrée ×2).

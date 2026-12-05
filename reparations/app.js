@@ -1,9 +1,9 @@
-import { createStore } from './store.js?v=202612052045';
-import { DEFAULT_TITLE } from './config.js?v=202612052045';
+import { createStore } from './store.js?v=202612052130';
+import { DEFAULT_TITLE } from './config.js?v=202612052130';
 import {
   ROUNDS, OVERALL, MARKETS, validBets, isFullRanking, marketView, cents, american, upsetLabel,
   callPoints, standings, allJudged, leaderboard, upsets, awards, maxScore, overallOrder,
-} from './market.js?v=202612052045';
+} from './market.js?v=202612052130';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -79,7 +79,6 @@ function winnerOf(key) {
 function renderAll() {
   renderStatus();
   renderHero();
-  renderTicker();
   renderMarkets();
   renderConsensus();
   renderResults();
@@ -112,61 +111,28 @@ function renderHero() {
   const judge = event?.judge ? `Judged by ${esc(event.judge)}. ` : '';
   const sub = {
     setup: 'The host is setting up the teams. Odds open as soon as they’re in.',
-    open: `${judge}Rank every team for the guac and the entrée. The odds move with every bet.`,
+    open: `${judge}Swipe through the markets. Every bet moves the odds.`,
     closed: `${judge}Bets are locked. These are the closing odds. Now we cook.`,
     judging: `${judge}Results are coming in.`,
     settled: `${judge}It’s official. Here’s who cooked, who choked, and who called it.`,
   }[D.phase];
   $('#sub').innerHTML = sub;
-  $('#eyebrow').textContent = `${PHASE[D.phase][0]} · guac ×1 · entrée ×2`;
-  $('#statBets').textContent = D.valid.length;
-  $('#statTeams').textContent = D.ids.length || '–';
-  if (D.phase === 'settled') {
-    $('#statFav').textContent = teamName(winnerOf('overall'));
-    $('#statFavLbl').textContent = 'head chef 👑';
-  } else if (D.ids.length >= 2) {
-    const fav = D.views.overall.order[0];
-    $('#statFav').textContent = D.valid.length ? `${teamName(fav)} ${pct(D.views.overall.p[fav])}` : 'Anyone’s';
-    $('#statFavLbl').textContent = 'favorite to win it all';
-  } else {
-    $('#statFav').textContent = '–';
-  }
-  const cta = $('#heroCta');
-  if (D.phase === 'open') { cta.textContent = 'Place your bet'; cta.href = '#bet'; }
-  else if (D.phase === 'setup') { cta.textContent = 'Set up teams'; cta.href = '#host'; }
-  else if (D.anyResult) { cta.textContent = 'See the results'; cta.href = '#results'; }
-  else { cta.textContent = 'Find my bet'; cta.href = '#bet'; }
   $('#navResults').hidden = !D.anyResult;
+  const cta = $('#heroCta');
+  const note = $('#ctaNote');
+  if (D.phase === 'open') { cta.textContent = 'Place your bet'; cta.href = '#bet'; note.textContent = `One bet: rank all ${D.ids.length} teams, best to worst, for both rounds. ${D.valid.length} in so far.`; }
+  else if (D.phase === 'setup') { cta.textContent = 'Set up teams'; cta.href = '#host'; note.textContent = 'Host: add the teams to open the market.'; }
+  else if (D.anyResult) { cta.textContent = 'See the results'; cta.href = '#results'; note.textContent = ''; }
+  else { cta.textContent = 'Find my bet'; cta.href = '#bet'; note.textContent = 'Bets are locked.'; }
 }
 
-// ---------- ticker ----------
-function renderTicker() {
-  const ticker = $('#ticker');
-  if (D.ids.length < 2) { ticker.hidden = true; return; }
-  ticker.hidden = false;
-  const items = MARKETS.flatMap((m) => D.views[m.key].order.map((id) => {
-    const h = D.views[m.key].history[id];
-    const move = h.length > 1 ? Math.round((h[h.length - 1] - h[h.length - 2]) * 100) : 0;
-    const arrow = move > 0 ? `<i class="up">▲${move}</i>` : move < 0 ? `<i class="down">▼${-move}</i>` : '<i>–</i>';
-    return `<span>${m.emoji} ${esc(teamName(id))} <b>${cents(D.views[m.key].p[id])}</b> ${arrow}</span>`;
-  })).join('');
-  $('#tickerTrack').innerHTML = `<div>${items}</div><div>${items}</div>`;
-}
-
-// ---------- markets ----------
-function sparkline(values, max) {
-  const w = 84, h = 26;
-  if (values.length < 2) return `<svg class="spark" viewBox="0 0 ${w} ${h}"></svg>`;
-  const pts = values.map((v, i) => `${((i / (values.length - 1)) * w).toFixed(1)},${(h - 2 - (v / max) * (h - 4)).toFixed(1)}`);
-  const up = values[values.length - 1] >= values[0];
-  return `<svg class="spark ${up ? 'up' : 'down'}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
-    <polyline points="${pts.join(' ')}" fill="none" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
-}
-
-function marketQuestion(m) {
-  if (m.key === 'overall') return 'Who wins it all?';
-  return m.key === 'guac' ? 'Who makes the best guac?' : 'Who wins the entrée?';
-}
+// ---------- markets: swipeable cards ----------
+const CARD = {
+  guac: { cat: 'Appetizer · ×1 points', title: 'Guac Competition' },
+  entree: { cat: 'Entrée · ×2 points', title: 'Cook-Off' },
+  overall: { cat: 'Guac + Cook-Off', title: 'Final Scores' },
+};
+let slideIndex = 0;
 
 function renderMarkets() {
   const body = $('#marketsBody');
@@ -174,39 +140,83 @@ function renderMarkets() {
     body.innerHTML = `<div class="empty">
       <p><b>No teams yet.</b> The odds board opens once the host adds at least two teams.</p>
       <a class="btn btn-ghost btn-small" href="#host" data-open-host>Host: set up teams</a></div>`;
+    $('#dots').innerHTML = '';
     return;
   }
+  const scroll = body.scrollLeft;
   body.innerHTML = MARKETS.map((m) => {
     const v = D.views[m.key];
     const win = winnerOf(m.key);
-    const max = Math.max(0.3, ...D.ids.flatMap((id) => v.history[id]));
-    const longshot = v.order[v.order.length - 1];
-    const state = win ? 'Resolved' : D.phase === 'open' ? 'Open' : 'Closed';
+    const c = CARD[m.key];
+    const state = win ? '<span class="mc-state final">✓ Final</span>'
+      : D.phase === 'open' ? '<span class="mc-state live"><i></i>Live</span>'
+      : '<span class="mc-state locked">Locked</span>';
     const rows = v.order.map((id) => {
       const p = v.p[id];
-      const h = v.history[id];
-      const move = h.length > 1 ? Math.round((h[h.length - 1] - h[h.length - 2]) * 100) : 0;
-      const tag = win === id ? '<span class="tag won">✓ Won</span>'
-        : !win && v.count && id === v.order[0] ? '<span class="tag fav">Favorite</span>'
-        : !win && v.count && D.ids.length > 2 && id === longshot ? '<span class="tag long">Long shot</span>' : '';
-      return `<li class="outcome ${win ? (win === id ? 'won' : 'lost') : ''}">
-        <div class="o-name"><b>${esc(teamName(id))}</b>${tag}<small>${esc(teamOf(id)?.members || '')}</small></div>
-        ${sparkline(h, max)}
-        <div class="o-price"><b>${pct(p)}</b><small>${cents(p)}<span class="am"> · ${american(p)}</span>${move ? ` · <i class="${move > 0 ? 'up' : 'down'}">${move > 0 ? '▲' : '▼'}${Math.abs(move)}</i>` : ''}</small></div>
-        <div class="o-bar"><i style="width:${(p * 100).toFixed(1)}%"></i></div>
+      return `<li class="mc-row ${win ? (win === id ? 'won' : 'lost') : ''}" title="${cents(p)} · ${american(p)}">
+        <div class="mc-name"><span>${esc(teamName(id))}</span><i class="mc-bar" style="width:${Math.max(3, p * 100).toFixed(1)}%"></i></div>
+        <span class="mc-mult">${p > 0 ? (1 / p).toFixed(2) : '–'}x</span>
+        <span class="mc-pill">${win === id ? 'Won' : pct(p)}</span>
       </li>`;
     }).join('');
     const foot = win
-      ? `<p class="m-foot settled"><b>${esc(teamName(win))}</b> won at ${cents(v.p[win])}. <span class="u-tag">${upsetLabel(v.p[win]).tag}</span> ${upsetLabel(v.p[win]).note}.</p>`
-      : `<p class="m-foot">${v.count} bet${v.count === 1 ? '' : 's'}${m.key === 'overall' ? ' · from each bet’s guac + entrée (×2)' : ` · ${m.course.toLowerCase()} · points ×${m.mult}`}</p>`;
-    return `<article class="market m-${m.key}">
-      <header><span class="m-emoji">${m.emoji}</span><div><h3>${marketQuestion(m)}</h3><p>${m.key === 'overall' ? 'Head chef · most cooking points' : `${m.label} round · ${m.course}`}</p></div>
-        <span class="m-state s-${state.toLowerCase()}">${state}</span></header>
-      <ol class="outcomes">${rows}</ol>
-      ${foot}
+      ? `<span>${esc(teamName(win))} won at ${pct(v.p[win])}</span><b class="u-tag">${upsetLabel(v.p[win]).tag}</b>`
+      : `<span>${v.count} bet${v.count === 1 ? '' : 's'}</span><a href="#bet">${D.phase === 'open' ? 'Rank to bet ›' : 'My ticket ›'}</a>`;
+    return `<article class="mcard mc-${m.key}">
+      <header class="mc-head">
+        <span class="mc-icon">${m.emoji}</span>
+        <div><p class="mc-cat">${c.cat}</p>${state}</div>
+      </header>
+      <h3 class="mc-title">${c.title}</h3>
+      <ol class="mc-rows">${rows}</ol>
+      <footer class="mc-foot">${foot}</footer>
     </article>`;
   }).join('');
+  body.scrollLeft = scroll;
+  $('#dots').innerHTML = MARKETS.map(() => '<i></i>').join('');
+  syncSlides();
 }
+
+function cardStep() {
+  const cards = $$('.mcard');
+  return cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : 1;
+}
+
+function syncSlides() {
+  const body = $('#marketsBody');
+  const fits = body.scrollWidth - body.clientWidth < 8;
+  $('#dots').hidden = fits;
+  if (!fits) slideIndex = Math.min(MARKETS.length - 1, Math.round(body.scrollLeft / cardStep()));
+  $$('#dots i').forEach((d, k) => d.classList.toggle('on', k === slideIndex));
+  const tabs = $('#catTabs');
+  $$('#catTabs button').forEach((b, k) => {
+    const on = k === slideIndex;
+    // Keep the selected tab in view on narrow screens.
+    if (on && b.getAttribute('aria-selected') !== 'true' && tabs.scrollWidth > tabs.clientWidth) {
+      tabs.scrollTo({ left: b.offsetLeft - tabs.offsetLeft - 8, behavior: 'smooth' });
+    }
+    b.setAttribute('aria-selected', String(on));
+  });
+}
+
+$('#marketsBody').addEventListener('scroll', syncSlides, { passive: true });
+addEventListener('resize', () => { if ($('.mcard')) syncSlides(); });
+
+$('#catTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const i = Number(b.dataset.slide);
+  const body = $('#marketsBody');
+  slideIndex = i;
+  if (body.scrollWidth - body.clientWidth < 8) {
+    // Wide screens: all cards are visible, so flash the one picked.
+    syncSlides();
+    const card = $$('.mcard')[i];
+    if (card) { card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); }
+  } else {
+    body.scrollTo({ left: i * cardStep(), behavior: 'smooth' });
+  }
+});
 
 function renderConsensus() {
   const el = $('#consensus');
@@ -308,7 +318,7 @@ function renderResults() {
     <div class="card">
       <h3 class="card-h">Bettor leaderboard</h3>
       <div class="scroll"><table class="standings lb">
-        <thead><tr><th></th><th>Bettor</th>${ROUNDS.map((r) => `<th>${r.emoji} ${r.label}</th>`).join('')}<th>👑 Champ call</th><th>Points</th></tr></thead>
+        <thead><tr><th></th><th>Bettor</th>${ROUNDS.map((r) => `<th>${r.emoji} ${r.label}</th>`).join('')}<th>🏆 Champ call</th><th>Points</th></tr></thead>
         <tbody>${lb.map((x, i) => `<tr><td class="rk">${i + 1}</td><td class="tm">${esc(x.bet.name)}${x.bet.team && D.names[x.bet.team] ? `<small>cooking with ${esc(teamName(x.bet.team))}</small>` : ''}</td>
           ${ROUNDS.map((r) => `<td>${roundCell(x.score.rounds[r.key])}</td>`).join('')}
           <td>${x.score.rounds.overall ? (x.score.rounds.overall.called ? `+${x.score.rounds.overall.call}` : '0') : '<span class="dim">—</span>'}</td>
@@ -526,8 +536,8 @@ function renderBook() {
       <button class="b-name" data-pick="${esc(b.id)}">${esc(b.name)}<small>${stale ? 'needs update' : b.team && D.names[b.team] ? `cooking · ${esc(teamName(b.team))}` : 'here to eat'}</small></button>
       ${stale ? '<p class="dim">Placed before the teams changed.</p>' : `
       <p class="b-line"><em>🥑</em>${seq(b.guac)}</p>
-      <p class="b-line"><em>🍽️</em>${seq(b.entree)}</p>
-      <p class="b-line champ"><em>👑</em><span>${esc(teamName(overallOrder(b, D.ids)[0]))}</span></p>`}
+      <p class="b-line"><em>🍳</em>${seq(b.entree)}</p>
+      <p class="b-line champ"><em>🏆</em><span>${esc(teamName(overallOrder(b, D.ids)[0]))}</span></p>`}
     </li>`;
   }).join('')}</ul>`;
 }
@@ -713,7 +723,7 @@ $('#hostBody').addEventListener('click', (e) => {
 });
 
 // ---------- floating Ayo ----------
-const AYO = 'ayo.webp?v=202612052045';
+const AYO = 'ayo.webp?v=202612052130';
 (function floatAyo() {
   const layer = $('#ayoLayer');
   const count = matchMedia('(max-width: 640px)').matches ? 9 : 16;

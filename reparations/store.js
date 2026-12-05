@@ -12,7 +12,7 @@
 // Honor system, no sign-in: you tap your name to edit your bet. The rules
 // validate shapes, only take bets while the market is open, and forbid deletes.
 
-import { FIREBASE_CONFIG, COLLECTION } from './config.js?v=202612052045';
+import { FIREBASE_CONFIG, COLLECTION } from './config.js?v=202612052130';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2';
 const EVENT = 'event';

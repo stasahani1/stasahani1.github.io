@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>The Great Reparations Cook-Off · Live Odds</title>
-  <meta name="description" content="Live betting odds for the cook-off. Rank the teams for the guac and the entrée, watch the market move, and see who pulls the upset.">
+  <meta name="description" content="Live betting odds for the cook-off. Rank the teams for the guac and the cook-off, watch the market move, and see who pulls the upset.">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#fffafa">
   <meta property="og:title" content="The Great Reparations Cook-Off · Live Odds">
-  <meta property="og:description" content="Place your bets. Guac first, entrée counts double.">
+  <meta property="og:description" content="Place your bets. Guac first, the cook-off counts double.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥑</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..900;1,9..144,500..900&family=IBM+Plex+Mono:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=202612052045">
+  <link rel="stylesheet" href="style.css?v=202612052130">
 </head>
 <body>
   <div class="ayo-layer" id="ayoLayer" aria-hidden="true"></div>
@@ -32,21 +32,23 @@
     Sandbox with a pretend party. Nothing here touches the real market. <a href="./">Go to the real one →</a>
   </div>
 
-  <div class="ticker" id="ticker" aria-hidden="true"><div class="ticker-track" id="tickerTrack"></div></div>
-
   <main>
     <section class="hero">
-      <p class="eyebrow" id="eyebrow">Live market · two courses · one judge</p>
       <h1 class="title" id="title">The Great Reparations Cook-Off</h1>
-      <p class="sub" id="sub">Rank every team for the guac and the entrée. The odds move with every bet.</p>
-      <div class="stats">
-        <div><b id="statBets">–</b><span>bets in</span></div>
-        <div><b id="statTeams">–</b><span>teams cooking</span></div>
-        <div><b id="statFav">–</b><span id="statFavLbl">favorite to win it all</span></div>
+      <p class="sub" id="sub">Rank every team for the guac and the cook-off. The odds move with every bet.</p>
+    </section>
+
+    <section class="markets-sec" id="markets">
+      <div class="cat-tabs" role="tablist" aria-label="Markets" id="catTabs">
+        <button role="tab" data-slide="0" aria-selected="true">🥑 Guac Competition</button>
+        <button role="tab" data-slide="1" aria-selected="false">🍳 Cook-Off</button>
+        <button role="tab" data-slide="2" aria-selected="false">🏆 Final Scores</button>
       </div>
+      <div class="carousel" id="marketsBody"><p class="loading">Loading the market…</p></div>
+      <div class="dots" id="dots" aria-hidden="true"></div>
       <div class="ctas">
         <a class="btn btn-yes" href="#bet" id="heroCta">Place your bet</a>
-        <a class="btn btn-ghost" href="#markets">See the odds</a>
+        <span class="cta-note" id="ctaNote">One bet: rank every team, best to worst, for both rounds.</span>
       </div>
     </section>
 
@@ -55,9 +57,7 @@
       <div id="resultsBody"></div>
     </section>
 
-    <section class="section" id="markets">
-      <div class="section-head"><h2>The odds</h2><p class="kicker">Win probability from everyone’s rankings. Prices in ¢ like a prediction market: a 30¢ team wins about 30% of the time.</p></div>
-      <div class="markets" id="marketsBody"><p class="loading">Loading the market…</p></div>
+    <section class="section" id="projected">
       <div class="consensus" id="consensus"></div>
     </section>
 
@@ -80,13 +80,13 @@
           <table class="mini">
             <tr><th></th><th>1st</th><th>2nd</th><th>Last</th></tr>
             <tr><td>🥑 Guac <small>×1</small></td><td id="pg1">N</td><td id="pg2">N−1</td><td>1</td></tr>
-            <tr><td>🍽️ Entrée <small>×2</small></td><td id="pe1">2N</td><td id="pe2">2N−2</td><td>2</td></tr>
+            <tr><td>🍳 Cook-Off <small>entrée ×2</small></td><td id="pe1">2N</td><td id="pe2">2N−2</td><td>2</td></tr>
           </table>
-          <p class="fine">Most total points is Head Chef. Tie goes to whoever placed higher in the entrée.</p>
+          <p class="fine">Most total points is Head Chef. Tie goes to whoever placed higher in the cook-off.</p>
         </div>
         <div class="rule-card">
           <h3>📈 Betting points <small>for everyone</small></h3>
-          <p>Per round, then doubled for the entrée:</p>
+          <p>Per round, then doubled for the cook-off (entrée):</p>
           <ul class="pts">
             <li><b>+3</b> each team in the exact right spot</li>
             <li><b>+1</b> each team one spot off</li>
@@ -98,7 +98,7 @@
         <div class="rule-card">
           <h3>🎲 How the odds work</h3>
           <p>Every bet pushes its #1 pick up hard and its #2 a little (a 1st-place pick counts five times as much as a 2nd). Everyone also starts with a small cushion, so one bet can’t make a sure thing.</p>
-          <p>The overall odds come from what each person’s two rankings add up to with the ×2 entrée.</p>
+          <p>The overall odds come from what each person’s two rankings add up to with the ×2 cook-off.</p>
           <p class="fine">Bets close when the host locks the market, before anything is tasted. Those closing odds decide upsets and payouts.</p>
         </div>
       </div>
@@ -118,6 +118,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="app.js?v=202612052045"></script>
+  <script type="module" src="app.js?v=202612052130"></script>
 </body>
 </html>
