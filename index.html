@@ -51,7 +51,7 @@
             font-variation-settings: "opsz" 144, "SOFT" 100, "WONK" 1;
             text-shadow: 0 4px 40px rgba(8, 18, 10, 0.5);
         }
-        .hero h1 em { font-style: italic; color: var(--sage); padding-left: 0.6em; }
+        .hero h1 em { font-style: normal; color: var(--sage); padding-left: 0.6em; }
         .hero-typed {
             margin-top: 34px;
             font-family: var(--mono);
@@ -136,6 +136,7 @@
 
         /* ---------- Sections ---------- */
         section { padding: clamp(80px, 12vw, 160px) var(--gutter); }
+        em, i { font-style: normal; }
         .sec-head {
             display: flex;
             align-items: baseline;
@@ -172,7 +173,7 @@
             font-variation-settings: "opsz" 144, "SOFT" 50;
         }
         .about-statement em { color: var(--sage); }
-        .about-statement .straw { color: var(--strawberry); font-style: italic; }
+        .about-statement .straw { color: var(--strawberry); }
         .about-body p { margin-bottom: 1.1em; color: var(--cream-dim); font-size: 19px; }
         .about-body p:first-child { color: var(--cream); }
         .facts {
@@ -292,7 +293,7 @@
             letter-spacing: 0.08em;
             color: var(--sage);
         }
-        .triptych-note { margin-top: 20px; color: var(--cream-dim); font-size: 15px; font-style: italic; text-align: center; }
+        .triptych-note { margin-top: 20px; color: var(--cream-dim); font-size: 15px; text-align: center; }
         @media (max-width: 900px) {
             .triptych { grid-template-columns: 1fr; }
             .panel { min-height: 420px; }
@@ -334,7 +335,7 @@
             letter-spacing: -0.015em;
             font-variation-settings: "opsz" 72, "SOFT" 50;
         }
-        .talk-venue { color: var(--cream-dim); font-size: 16px; margin-top: 6px; font-style: italic; }
+        .talk-venue { color: var(--cream-dim); font-size: 16px; margin-top: 6px; }
         .talk-links { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
         @media (max-width: 700px) {
             .talk { grid-template-columns: 1fr; gap: 10px; }
@@ -388,7 +389,6 @@
         <div class="hero-scrim"></div>
 
         <div class="hero-content">
-            <span class="label">AI safety @ Harvard &nbsp;/ ex-finance &nbsp;/ interpretability research &nbsp;/ painting</span>
             <h1 class="split">Anastasia<br><em>Ahani</em></h1>
             <!-- Edit the rotating words here -->
             <p class="hero-typed">I'm interested in <span id="typed" data-words='["interpretability", "AI safety", "honesty & deception in models", "oil painting"]'>interpretability</span></p>
@@ -397,10 +397,6 @@
 
     <!-- ==================== 01 · WHAT I DO (the triptych) ==================== -->
     <section class="work" id="work">
-        <div class="sec-head" data-reveal>
-            <h2>What I <em>do</em></h2>
-            <span class="label">01 / 04</span>
-        </div>
         <div class="triptych">
             <a class="panel" href="https://crisp.seas.harvard.edu" target="_blank" rel="noopener" data-bloom data-reveal>
                 <div class="shape"><canvas data-shape="manifold"></canvas></div>
@@ -422,10 +418,6 @@
 
     <!-- ==================== 02 · WHO I AM ==================== -->
     <section class="about" id="about">
-        <div class="sec-head" data-reveal>
-            <h2>Who I <em>am</em></h2>
-            <span class="label">02 / 04</span>
-        </div>
         <div class="about-grid">
             <figure class="portrait" data-reveal>
                 <div class="glass" data-tilt><img src="assets/img/stas.webp" alt="Portrait of Anastasia"></div>
@@ -443,7 +435,7 @@
     <section class="talks" id="talks">
         <div class="sec-head" data-reveal>
             <h2>Talks &amp; <em>slides</em></h2>
-            <span class="label">03 / 04</span>
+            <span class="label">01 / 02</span>
         </div>
 
         <!--
@@ -471,7 +463,7 @@
     <section class="writing" id="writing">
         <div class="sec-head" data-reveal>
             <h2>Lately <em>writing</em></h2>
-            <span class="label">04 / 04</span>
+            <span class="label">02 / 02</span>
         </div>
         <a class="post-link" href="blog/the-value-of-inconveniencing-yourself.html" data-reveal>
             <h3>The Value of Inconveniencing Yourself</h3>
