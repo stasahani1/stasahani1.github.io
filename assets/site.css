@@ -219,10 +219,10 @@ body::after {
     border-top: 1px solid var(--cream-faint);
 }
 .footer-big {
-    font-size: clamp(48px, 10vw, 150px);
-    line-height: 0.9;
+    font-size: clamp(20px, 2.4vw, 30px);
+    line-height: 1.2;
     font-weight: 300;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.01em;
     font-variation-settings: "opsz" 144, "SOFT" 100, "WONK" 1;
 }
 .footer-big em { color: var(--sage); }
