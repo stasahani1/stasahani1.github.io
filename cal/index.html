@@ -175,7 +175,7 @@
         <h1><span class="split">Book a <em>time</em></span><span class="flower" aria-hidden="true">✿</span></h1>
         <p class="reasons">for <span class="slot" id="slot">a coffee</span></p>
         <div class="status">
-            <span class="live"><span class="dot" id="dot"></span><span>My clock: <span id="clock">--:--</span> ET</span></span>
+            <span class="live"><span class="dot" id="dot"></span><span>My clock: <span id="clock">--:--</span> PT</span></span>
             <span class="mood" id="mood"></span>
         </div>
     </header>
@@ -228,7 +228,7 @@
         }
 
         // ---- Live clock + mood, in my timezone ----
-        const tz = "America/New_York";
+        const tz = "America/Los_Angeles";
         const clock = document.getElementById("clock");
         const mood = document.getElementById("mood");
         const dot = document.getElementById("dot");
@@ -239,8 +239,8 @@
             [7, 9, "caffeinating", false],
             [9, 12, "deep in the research mines", false],
             [12, 14, "lunch-adjacent", false],
-            [14, 18, "peak meeting energy", false],
-            [18, 22, "off the clock, but booking still works", false],
+            [14, 16, "peak meeting energy", false],
+            [16, 22, "off the clock, but booking still works", false],
             [22, 24, "winding down, probably painting", true],
         ];
         const tick = () => {
