@@ -17,7 +17,7 @@ export const REGION = 'europe-west2';
 
 // Google Maps browser key. Restricted in Google Cloud to anastasiaahani.com/quiz/* (and
 // localhost for testing), to the Maps JavaScript API only, with a low daily quota.
-export const MAPS_KEY = '';
+export const MAPS_KEY = 'AIzaSyDpINRDaS3aFtjxtvWshDbkjSjzaD9vhPY';
 
 const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);

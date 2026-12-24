@@ -1,6 +1,6 @@
 // Google Maps for the quiz: the Street View scene, the guess map and the results map.
 // With FAKE_MAPS (local testing only) the same functions draw stand-ins and call nothing.
-import { MAPS_KEY, FAKE_MAPS } from './config.js';
+import { MAPS_KEY, FAKE_MAPS, USE_EMULATORS } from './config.js';
 
 let loading;
 function google() {
@@ -44,14 +44,23 @@ export async function sceneView(el) {
   const g = await google();
   const sv = await g.importLibrary('streetView');
   const service = new sv.StreetViewService();
-  let pano = null;
+  let pano = null, target = null;
   blockGoogleLinks(el);
+  // Arrow-up / Page Up step forward even with keyboardShortcuts off: swallow keys inside
+  // the scene (Tab still moves focus out). Phones have no keyboard; this is for laptops.
+  el.addEventListener('keydown', (e) => { if (e.key !== 'Tab') { e.preventDefault(); e.stopPropagation(); } }, true);
   return {
     async show(scene) {
+      // Google's own imagery first (user-uploaded photo spheres can sit elsewhere and carry
+      // the uploader's name); any imagery only if Google has none within 2 km.
       let found = null;
-      for (const radius of [50, 300, 2000]) {
+      const own = sv.StreetViewSource && sv.StreetViewSource.GOOGLE;
+      const tries = [[50, own], [300, own], [2000, own], [50, null], [300, null], [2000, null]].filter(([, src], i) => src || i >= 3 || !own);
+      for (const [radius, src] of tries) {
         try {
-          const { data } = await service.getPanorama({ location: { lat: scene.lat, lng: scene.lng }, radius, preference: sv.StreetViewPreference.NEAREST });
+          const req = { location: { lat: scene.lat, lng: scene.lng }, radius, preference: sv.StreetViewPreference.NEAREST };
+          if (src) req.sources = [src];
+          const { data } = await service.getPanorama(req);
           found = data; break;
         } catch { /* try a wider radius */ }
       }
@@ -64,8 +73,14 @@ export async function sceneView(el) {
         fullscreenControl: false, enableCloseButton: false, motionTracking: false, motionTrackingControl: false,
         panControl: false, zoomControl: true, keyboardShortcuts: false, disableDoubleClickZoom: false, visible: true,
       };
-      if (!pano) pano = new sv.StreetViewPanorama(el, opts);
-      else pano.setOptions(opts);
+      target = found.location.pano;
+      if (!pano) {
+        pano = new sv.StreetViewPanorama(el, opts);
+        // Belt and braces: clickToGo/linksControl/keyboardShortcuts are off, but if the
+        // scene ever steps to another panorama anyway, put it straight back.
+        pano.addListener('pano_changed', () => { if (target && pano.getPano() !== target) pano.setPano(target); });
+      } else pano.setOptions(opts);
+      if (USE_EMULATORS) window.__quizPano = pano; // local tests only
     },
   };
 }
