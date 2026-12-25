@@ -81,5 +81,6 @@ export function keepAwake() {
 }
 
 export function friendly(e) {
-  return (e && e.message) || 'Something went wrong. Try again.';
+  // The live SDK appends the HTTP status, e.g. "Wrong password. [403]": drop it.
+  return ((e && e.message) || '').replace(/\s*\[\d{3}\]\s*$/, '') || 'Something went wrong. Try again.';
 }
